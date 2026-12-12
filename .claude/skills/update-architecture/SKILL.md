@@ -18,6 +18,7 @@ Claude は作業を始める前に `docs/dev/architecture.md` を読む（CLAUDE
 | CLAUDE.md | どう作業するか（ルール） |
 | docs/dev/architecture.md | システムが今どうなっているか（全体像） |
 | docs/dev/decisions/ | なぜそうなっているか（ADR、`record-decision` スキル） |
+| docs/dev/specs/ | 何を作るよう指示されたか（実装指示書、`record-spec` スキル） |
 | README.md | 環境の立ち上げ方 |
 | docs/user-guide.md | ユーザー向けの機能の使い方 |
 
