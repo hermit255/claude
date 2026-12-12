@@ -34,8 +34,15 @@
 - 秘密情報は `.env`（git 管理外）に置き、`.env.example` をコミットする。
 - DB など依存されるサービスには `healthcheck` を書き、依存する側は `depends_on: { condition: service_healthy }` で待つ。
 
+## 作業を始める前
+
+- `docs/dev/architecture.md` を読み、システムの全体像を把握してから作業する。
+- 過去の決定に関わる変更をする場合は、`docs/dev/decisions/` の関連する ADR も読む。
+
 ## 作業の完了条件
 
 - 変更後のテストや動作確認も、コンテナ内で実行して結果を確認する。
 - `compose.yaml` のサービス・ポート、`.env.example` のキー、セットアップ手順、よく使うコマンドのどれかを変えたら、`update-readme` スキルに従って README.md を更新する。README はルートの1つだけにし、clone したばかりの人に向けて書く。
 - ユーザーから見える機能を追加・変更・削除したら、`update-user-guide` スキルに従って `docs/user-guide.md` を更新する。内部だけの変更では更新しない。
+- 複数の案から1つを選んだとき、試した方法を採用しなかったとき、過去の決定を覆したときは、小さな判断でも `record-decision` スキルに従って ADR を書く。
+- サービス・ディレクトリ・主要なモジュール、データの流れ、外部との連携を変えたら、`update-architecture` スキルに従って `docs/dev/architecture.md` を更新する。
