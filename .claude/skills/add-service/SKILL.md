@@ -29,4 +29,4 @@ description: compose.yaml にミドルウェアやアプリのサービス（DB,
    アプリからの疎通確認は `docker compose exec <app> ...` で行う。
 
 5. **README.md を更新する**
-   追加したサービス名・ポート・必要な `.env` のキーを追記する。
+   `update-readme` スキルに従って、「サービス一覧」と「環境変数」の表を更新する。

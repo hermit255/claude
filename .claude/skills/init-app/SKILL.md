@@ -35,5 +35,5 @@ description: 新しいアプリケーション（Node/Python/PHP/Go 等）をこ
 5. **テストが動くことを確認する**
    `docker compose run --rm app <テストコマンド>`
 
-6. **README.md に起動手順を書く**
-   ホストで実行するコマンドは docker 系のみにする。
+6. **README.md を更新する**
+   `update-readme` スキルに従って、ルートの README.md を更新する。scaffold で作られた `app/README.md` は、必要な内容をルートの README に移してから削除する。
