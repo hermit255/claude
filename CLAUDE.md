@@ -9,7 +9,7 @@
 2. **ホストで実行してよいのは次のコマンドだけ。**
    - `docker` / `docker compose`
    - 参照やファイル操作のための OS コマンド：`cat` `ls` `cd` `grep` `find` `head` `tail` `mkdir` `cp` `mv` `rm` など
-   - `git` / `gh`
+   - `git` / `gh`   - 処理が終わるのを待つための `sleep`
 3. **それ以外の作業はすべてコンテナ内で行う。**
    パッケージのインストール、アプリの init（scaffold）、ビルドスクリプト、テスト、lint、マイグレーション、REPL などが対象です。
    - 常駐しているサービスで実行する場合：`docker compose exec <service> <cmd>`

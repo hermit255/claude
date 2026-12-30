@@ -14,7 +14,7 @@ ALLOW=(
   cat ls cd pwd echo printf grep head tail find tree wc diff sort uniq
   mkdir cp mv rm touch chmod ln
   git gh
-  id true false test '['
+  id true false test '[' sleep
   for done fi
 )
 # ---------------------------------------------------------------------------
