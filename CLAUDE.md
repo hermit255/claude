@@ -8,8 +8,15 @@
    DB・キャッシュ・キュー・アプリランタイムなどを、ホストに直接インストールしてはいけません。
 2. **ホストで実行してよいのは次のコマンドだけ。**
    - `docker` / `docker compose`
-   - 参照やファイル操作のための OS コマンド：`cat` `ls` `cd` `grep` `find` `head` `tail` `mkdir` `cp` `mv` `rm` など
-   - `git` / `gh`   - 処理が終わるのを待つための `sleep`
+   - `git` / `gh`
+   - macOS と Ubuntu の両方に標準で入っている OS コマンド：`cat` `ls` `grep` `find` `sed` `awk` `xargs` `cp` `mv` `rm` `tar` `curl` `ps` `sleep` など
+
+   ただし、標準で入っていても次のものは使ってはいけません。
+   - 言語ランタイムとビルドツール：`python3` `perl` `ruby` `make` など
+   - 任意のコードを実行できるもの：`sh` `bash` `zsh` `eval` `source` `ssh` など
+   - ホストの設定を変えるもの：`sudo` `apt` `brew` `crontab` など
+
+   許可するコマンドの一覧は `.claude/hooks/host-guard.sh` の `ALLOW` にあります。`sed -i` や `date -d` のように macOS（BSD 版）と Ubuntu（GNU 版）で書き方が違うオプションは、README やスクリプトに書かないでください。
 3. **それ以外の作業はすべてコンテナ内で行う。**
    パッケージのインストール、アプリの init（scaffold）、ビルドスクリプト、テスト、lint、マイグレーション、REPL などが対象です。
    - 常駐しているサービスで実行する場合：`docker compose exec <service> <cmd>`

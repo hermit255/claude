@@ -6,17 +6,45 @@
 # 検査方法: コマンドを ; && || | & 改行 ( ) ` $( で区切り、各区切りの先頭語を ALLOW と照合する。
 #   - クォート内の文字列とヒアドキュメント本文は検査しない
 #     （docker compose exec app sh -c "npm test" のように、コンテナへ渡す中身は自由）
+#   - xargs / env など、別のコマンドを起動するもの（WRAPPERS）は、起動先のコマンドを照合する
+#   - find -exec や awk の system() の中身までは検査しない
 #   - ベストエフォートの防御であり、完全なサンドボックスではない
 
 # ---- ホストで許可するコマンド（先頭語） -------------------------------------
+# 基準: macOS と Ubuntu（サーバー版かデスクトップ版のどちらか）の両方に標準で入っているコマンド。
+#       docker / git / gh は例外として許可する。
+# 標準で入っていても、次のものは許可しない:
+#   - 言語ランタイム・ビルドツール（python3 perl ruby make など）… コンテナで実行する
+#   - 任意のコードを実行でき、検査をすり抜けるもの（sh bash zsh eval source exec ssh など）
+#   - ホストの設定を変えるもの（sudo su mount crontab shutdown やパッケージ管理など）
 ALLOW=(
-  docker
-  cat ls cd pwd echo printf grep head tail find tree wc diff sort uniq
-  mkdir cp mv rm touch chmod ln
-  git gh
-  id true false test '[' sleep
+  docker git gh
+  # 参照・検索
+  cat ls less more head tail find file stat du df wc
+  grep egrep fgrep diff cmp comm
+  # テキスト加工
+  sed awk cut tr sort uniq paste join split fold fmt nl rev column expand unexpand tee
+  # ファイル操作
+  mkdir rmdir cp mv rm touch chmod ln mktemp
+  # パス
+  cd pwd pushd popd dirs basename dirname readlink realpath
+  # 圧縮・エンコード・チェックサム
+  tar gzip gunzip zcat bzip2 bunzip2 zip unzip base64 od hexdump xxd cksum shasum openssl
+  # 通信
+  curl ping nc rsync
+  # プロセス・システム情報
+  ps pgrep kill pkill lsof uptime uname hostname whoami id groups date tty locale getconf
+  # 出力・計算・待機
+  echo printf seq yes expr bc sleep wait
+  # シェルの組み込みと制御構文
+  true false : test '[' '[[' type which hash alias printenv export unset set shopt read
+  local declare readonly shift return break continue exit trap jobs umask ulimit
   for done fi
 )
+# 別のコマンドを起動するコマンド。オプションを読み飛ばして、起動先を ALLOW と照合する
+WRAPPERS='xargs|env|nohup|nice|command'
+# WRAPPERS のオプションのうち、次の語を値として取るもの
+WRAPPER_VALUE_OPTS='-[InPLdsEau]'
 # ---------------------------------------------------------------------------
 
 input=$(cat)
@@ -44,7 +72,8 @@ split_segments() {
       if (q == "\047") { if (c == "\047") q = ""; i++; continue }
       if (q == "\"")   { if (c == "\\") { i += 2; continue } if (c == "\"") q = ""; i++; continue }
       if (c == "\047" || c == "\"") { q = c; out = out "Q"; i++; continue }
-      if (c == "\\") { out = out substr(buf, i, 2); i += 2; continue }
+      if (c2 == "\\\n") { i += 2; continue }   # 行の継続は取り除く（bash と同じ扱い）
+      if (c == "\\") { out = out c2; i += 2; continue }
       # ${VAR} と $(( 算術 )) はそのまま読み飛ばす
       if (c2 == "${") { e = index(substr(buf, i), "}"); if (e == 0) e = n - i + 1; out = out "V"; i += e; continue }
       if (substr(buf, i, 3) == "$((") { e = index(substr(buf, i), "))"); if (e == 0) e = n - i; out = out "V"; i += e + 1; continue }
@@ -85,11 +114,21 @@ split_segments() {
 
 allow_re="^($(printf '%s|' "${ALLOW[@]}" | sed -e 's/[][]/\\&/g' -e 's/|$//'))$"
 
+query_re='^command[[:space:]]+-[vV]([[:space:]]|$)'
+wrapper_re="^([^[:space:]]*/)?($WRAPPERS)([[:space:]]+|\$)"
+value_opt_re="^$WRAPPER_VALUE_OPTS[[:space:]]+[^[:space:]]+([[:space:]]+|\$)"
+opt_re='^-[^[:space:]]*([[:space:]]+|$)'
+
 while IFS= read -r seg; do
-  # 先頭の空白・制御キーワード・環境変数代入を取り除いてから先頭語を取り出す
+  # 先頭の空白・制御キーワード・環境変数代入・WRAPPERS を取り除いてから先頭語を取り出す
+  in_wrapper=
   while :; do
     seg="${seg#"${seg%%[![:space:]]*}"}"
-    if   [[ $seg =~ ^(\{|\}|!|if|then|else|elif|do|while|until|time)([[:space:]]+|$) ]]; then seg="${seg#"${BASH_REMATCH[0]}"}"
+    if   [[ $seg =~ $query_re ]]; then seg=""   # command -v は存在確認だけなので許可
+    elif [[ $seg =~ $wrapper_re ]]; then in_wrapper=1; seg="${seg#"${BASH_REMATCH[0]}"}"
+    elif [[ -n $in_wrapper && $seg =~ $value_opt_re ]]; then seg="${seg#"${BASH_REMATCH[0]}"}"
+    elif [[ -n $in_wrapper && $seg =~ $opt_re ]]; then seg="${seg#"${BASH_REMATCH[0]}"}"
+    elif [[ $seg =~ ^(\{|\}|!|if|then|else|elif|do|while|until|time)([[:space:]]+|$) ]]; then seg="${seg#"${BASH_REMATCH[0]}"}"
     elif [[ $seg =~ ^[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*([[:space:]]+|$) ]]; then seg="${seg#"${BASH_REMATCH[0]}"}"
     else break
     fi
